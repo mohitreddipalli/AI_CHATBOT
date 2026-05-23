@@ -1,0 +1,243 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String                 @id @default(cuid())
+  email                 String                 @unique
+  password              String
+  name                  String
+  image                 String?
+  role                  UserRole               @default(USER)
+  emailVerified         Boolean                @default(false)
+  isActive              Boolean                @default(true)
+  subscriptionPlan      SubscriptionPlan       @default(FREE)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+
+  chatThreads           ChatThread[]
+  reports               Report[]
+  analytics             Analytics[]
+  aiLogs                AILog[]
+  sessions              Session[]
+  accounts              Account[]
+  notifications         Notification[]
+  apiKeys               APIKey[]
+  workflows             Workflow[]
+  usageMetrics          UsageMetric[]
+  securityLogs          SecurityLog[]
+}
+
+model Session {
+  id                    String                 @id @default(cuid())
+  sessionToken          String                 @unique
+  userId                String
+  expires               DateTime
+  ipAddress             String?
+  userAgent             String?
+  createdAt             DateTime               @default(now())
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                    String                 @id @default(cuid())
+  userId                String
+  type                  String
+  provider              String
+  providerAccountId     String
+  refreshToken          String?                @db.Text
+  accessToken           String?                @db.Text
+  expiresAt             Int?
+  tokenType             String?
+  scope                 String?
+  idToken               String?                @db.Text
+  sessionState          String?
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model ChatThread {
+  id                    String                 @id @default(cuid())
+  title                 String
+  description           String?
+  visibility            Visibility             @default(PRIVATE)
+  userId                String
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages              Message[]
+}
+
+model Message {
+  id                    String                 @id @default(cuid())
+  role                  MessageRole
+  content               String                 @db.Text
+  provider              String
+  model                 String?
+  latency               Int?
+  tokenUsage            Int?
+  confidence            Float?
+  promptTokens          Int?
+  completionTokens      Int?
+  vectorSearch          Boolean                @default(false)
+  semanticCache         Boolean                @default(false)
+  agents                Boolean                @default(false)
+  workflows             Boolean                @default(false)
+  liveWeb               Boolean                @default(false)
+  createdAt             DateTime               @default(now())
+
+  threadId              String
+  thread                ChatThread             @relation(fields: [threadId], references: [id], onDelete: Cascade)
+}
+
+model Analytics {
+  id                    String                 @id @default(cuid())
+  userId                String
+  productivityScore     Float
+  riskScore             Float
+  aiAccuracy            Float?
+  responseTime          Float?
+  insightSummary        String                 @db.Text
+  recommendations       Json
+  createdAt             DateTime               @default(now())
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id                    String                 @id @default(cuid())
+  userId                String
+  title                 String
+  overview              String                 @db.Text
+  insights              Json
+  weakAreas             Json
+  recommendations       Json
+  generatedBy           String?
+  reportType            String?
+  createdAt             DateTime               @default(now())
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AILog {
+  id                    String                 @id @default(cuid())
+  userId                String?
+  provider              String
+  model                 String
+  latency               Int
+  tokenUsage            Int
+  success               Boolean
+  confidence            Float?
+  semanticCache         Boolean                @default(false)
+  vectorSearch          Boolean                @default(false)
+  workflows             Boolean                @default(false)
+  agents                Boolean                @default(false)
+  errorMessage          String?
+  createdAt             DateTime               @default(now())
+
+  user                  User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model Notification {
+  id                    String                 @id @default(cuid())
+  userId                String
+  title                 String
+  message               String                 @db.Text
+  type                  NotificationType
+  isRead                Boolean                @default(false)
+  createdAt             DateTime               @default(now())
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model APIKey {
+  id                    String                 @id @default(cuid())
+  userId                String
+  key                   String                 @unique
+  provider              String
+  isActive              Boolean                @default(true)
+  createdAt             DateTime               @default(now())
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Workflow {
+  id                    String                 @id @default(cuid())
+  userId                String
+  name                  String
+  description           String?
+  status                WorkflowStatus         @default(ACTIVE)
+  steps                 Json
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UsageMetric {
+  id                    String                 @id @default(cuid())
+  userId                String
+  totalRequests         Int                    @default(0)
+  totalTokens           Int                    @default(0)
+  totalCost             Float                  @default(0)
+  createdAt             DateTime               @default(now())
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SecurityLog {
+  id                    String                 @id @default(cuid())
+  userId                String?
+  ipAddress             String?
+  action                String
+  status                String
+  createdAt             DateTime               @default(now())
+
+  user                  User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+enum UserRole {
+  ADMIN
+  USER
+  ENTERPRISE
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum SubscriptionPlan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum NotificationType {
+  INFO
+  WARNING
+  SUCCESS
+  ERROR
+}
+
+enum WorkflowStatus {
+  ACTIVE
+  PAUSED
+  FAILED
+  COMPLETED
+}
+
+enum Visibility {
+  PRIVATE
+  PUBLIC
+}
